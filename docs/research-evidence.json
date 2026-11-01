@@ -1,0 +1,379 @@
+{
+  "documentationDate": "2026-11-01",
+  "codeSnapshot": "51fac08636f06f044980bf3a9fbf01f2f2a3e0c5",
+  "scope": "Documentation of existing project records and figures. No new training, inference, or benchmark run was performed.",
+  "splits": {
+    "historicalMain": {
+      "path": "splits/unseen1.json",
+      "counts": {
+        "train": 832,
+        "val": 104,
+        "test": 104
+      },
+      "matchesLaterSeenDefinition": true
+    },
+    "trueUnseen": {
+      "counts": {
+        "train": 604,
+        "val": 75,
+        "test": 104
+      },
+      "testIDsMatchHistoricalMain": true,
+      "seenDefinitionSHA256": "fc34ea758d4ba617436f3ca83070d637a810a9be71e8b5f9bd0d788ab6a6a9cb",
+      "trueUnseenDefinitionSHA256": "008b1491ebf59c91bbfef75afa7021ca8af73d557a1d273c6d4fbad6483e7f20",
+      "sourceDefinitionsBundled": false
+    }
+  },
+  "pairedGeneralization": {
+    "sourceKind": "Completed paired-evaluation project work log",
+    "precision": "Rounded to four decimals; raw true-unseen metric export not bundled",
+    "seed": "6737642008972729775",
+    "testGroupCounts": {
+      "A": 75,
+      "B": 29
+    },
+    "seen": {
+      "A": {
+        "stft": 0.861,
+        "envelope": 0.1336
+      },
+      "B": {
+        "stft": 0.7041,
+        "envelope": 0.1149
+      }
+    },
+    "trueUnseen": {
+      "A": {
+        "stft": 0.8667,
+        "envelope": 0.1343
+      },
+      "B": {
+        "stft": 0.8502,
+        "envelope": 0.1277
+      }
+    },
+    "limitations": [
+      "One seed",
+      "Training examples and optimizer update counts differ",
+      "Full raw true-unseen export remains external"
+    ]
+  },
+  "headRole": {
+    "experiment": "densessl_unseen1_dinov3_multi_784_rand_20261001",
+    "clips": 104,
+    "crops": 312,
+    "classes": [
+      "cello_bow",
+      "cello_fin",
+      "drum",
+      "guitar",
+      "harp",
+      "keyboard",
+      "piano",
+      "trumpet",
+      "ukulele"
+    ],
+    "category_counts": {
+      "cello_bow": 6,
+      "cello_fin": 3,
+      "drum": 12,
+      "guitar": 10,
+      "harp": 11,
+      "keyboard": 21,
+      "piano": 27,
+      "trumpet": 11,
+      "ukulele": 3
+    },
+    "spatial_original_minus_audio_swap": {
+      "mean": 0.39372832211068803,
+      "clip_bootstrap_95ci": [
+        0.35674046704468,
+        0.431094687385186
+      ],
+      "positive_crop_fraction": 0.9487179487179487,
+      "positive_clip_fraction": 0.9807692307692307
+    },
+    "spatial_flipped_matched_minus_flipped_mismatched": {
+      "mean": 0.14621741438093477,
+      "clip_bootstrap_95ci": [
+        0.09582770970047046,
+        0.1965452593300515
+      ],
+      "positive_crop_fraction": 0.657051282051282,
+      "positive_clip_fraction": 0.6538461538461539
+    },
+    "spatial_joint_match_interaction": {
+      "mean": 0.2699728682458114,
+      "clip_bootstrap_95ci": [
+        0.2317498204684876,
+        0.30849765769962684
+      ],
+      "positive_crop_fraction": 0.8589743589743589,
+      "positive_clip_fraction": 0.9230769230769231
+    },
+    "semantic_original_minus_visual_flip": {
+      "mean": 0.0852270814566276,
+      "clip_bootstrap_95ci": [
+        0.06883151699096347,
+        0.10253489354195502
+      ],
+      "positive_crop_fraction": 0.8301282051282052,
+      "positive_clip_fraction": 0.8846153846153846
+    },
+    "semantic": {
+      "exact_instance_a2v_top1": 0.42948717948717946,
+      "exact_instance_v2a_top1": 0.42948717948717946,
+      "same_category_instance_a2v_top1": 0.4391025641025641,
+      "same_category_instance_v2a_top1": 0.4326923076923077,
+      "cross_clip_category_a2v_macro": 0.9000035629665261,
+      "cross_clip_category_v2a_macro": 0.923568132827392,
+      "correct_minus_same_category_mean_wrong": 0.16704143077517167,
+      "paired_mean_score": 0.5947983860969543
+    },
+    "spatial": {
+      "exact_instance_a2v_top1": 0.28205128205128205,
+      "exact_instance_v2a_top1": 0.26282051282051283,
+      "same_category_instance_a2v_top1": 0.5608974358974359,
+      "same_category_instance_v2a_top1": 0.5448717948717948,
+      "cross_clip_category_a2v_macro": 0.14971941638608305,
+      "cross_clip_category_v2a_macro": 0.15472627509664547,
+      "correct_minus_same_category_mean_wrong": 0.4003524385774747,
+      "paired_mean_score": 0.6893008351325989
+    },
+    "category_uniform_chance": 0.1111111111111111,
+    "instance_uniform_chance": 0.009615384615384616,
+    "same_category_instance_mean_chance": 0.08653846153846154
+  },
+  "coarsePosition": {
+    "totalCrops": 312,
+    "evaluableCrops": 306,
+    "excludedCrops": 6,
+    "referenceStatus": "AI visual coarse reference, not official or independently verified ground truth",
+    "referenceSHA256": "10112ba43d5998b64693424bb0abeb0841d8287f224935befc96cc27f5b0e391",
+    "grid": [
+      7,
+      4
+    ],
+    "metrics": {
+      "spatial_votes_primary": {
+        "n": 306,
+        "strict_count": 123,
+        "strict_rate": 0.4019607843137255,
+        "tolerant_count": 272,
+        "tolerant_rate": 0.8888888888888888,
+        "adjacent_only_count": 149,
+        "adjacent_only_rate": 0.4869281045751634,
+        "far_count": 34,
+        "far_rate": 0.1111111111111111
+      },
+      "semantic_votes_comparison": {
+        "n": 306,
+        "strict_count": 124,
+        "strict_rate": 0.40522875816993464,
+        "tolerant_count": 243,
+        "tolerant_rate": 0.7941176470588235,
+        "adjacent_only_count": 119,
+        "adjacent_only_rate": 0.3888888888888889,
+        "far_count": 63,
+        "far_rate": 0.20588235294117646
+      },
+      "spatial_mean_secondary": {
+        "n": 306,
+        "strict_count": 148,
+        "strict_rate": 0.48366013071895425,
+        "tolerant_count": 251,
+        "tolerant_rate": 0.8202614379084967,
+        "adjacent_only_count": 103,
+        "adjacent_only_rate": 0.3366013071895425,
+        "far_count": 55,
+        "far_rate": 0.17973856209150327
+      },
+      "fixed_center_baseline": {
+        "n": 306,
+        "strict_count": 35,
+        "strict_rate": 0.11437908496732026,
+        "tolerant_count": 152,
+        "tolerant_rate": 0.49673202614379086,
+        "adjacent_only_count": 117,
+        "adjacent_only_rate": 0.38235294117647056,
+        "far_count": 154,
+        "far_rate": 0.5032679738562091
+      }
+    },
+    "uniformRandomBaseline": {
+      "strict_rate": 0.03571428571428571,
+      "tolerant_rate": 0.28279645191409897
+    }
+  },
+  "audioQuery": {
+    "scenes": 11,
+    "singleSourceQueryClips": 12,
+    "audioQueries": 36,
+    "mapsComputed": 396,
+    "caveat": "Exploratory, approximate AI-drawn ROIs, not validated accuracy. Repeated clips/queries are not independent samples."
+  },
+  "runtime": {
+    "ours": {
+      "device": "NVIDIA GeForce RTX 5080",
+      "scope": "Read one complete clip, prepare audio/video frames, generate, reconstruct, write binaural WAV; model loading excluded",
+      "median_seconds": 6.548109600000004,
+      "mean_seconds": 6.550421805666673,
+      "rows": [
+        {
+          "clip_id": "001459",
+          "seconds": 6.581934360000005,
+          "windows": 189,
+          "input_audio_seconds": 9.984
+        },
+        {
+          "clip_id": "000508",
+          "seconds": 6.52122145700001,
+          "windows": 189,
+          "input_audio_seconds": 10.005375
+        },
+        {
+          "clip_id": "000344",
+          "seconds": 6.548109600000004,
+          "windows": 189,
+          "input_audio_seconds": 10.005375
+        }
+      ]
+    },
+    "ccstereo": {
+      "device": "NVIDIA GeForce RTX 5080",
+      "scope": "Read one complete clip, prepare audio/video frames, generate, reconstruct, write binaural WAV; model loading excluded",
+      "median_seconds": 3.418412851999989,
+      "mean_seconds": 3.420420385999994,
+      "rows": [
+        {
+          "clip_id": "001459",
+          "seconds": 3.4936605980000053,
+          "windows": 150,
+          "input_audio_seconds": 9.984
+        },
+        {
+          "clip_id": "000508",
+          "seconds": 3.418412851999989,
+          "windows": 150,
+          "input_audio_seconds": 10.005375
+        },
+        {
+          "clip_id": "000344",
+          "seconds": 3.349187707999988,
+          "windows": 150,
+          "input_audio_seconds": 10.005375
+        }
+      ]
+    }
+  },
+  "sourceFiles": [
+    {
+      "source": "output/head_role_audit/retrieval.png",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "e5ec3f544f6c52828e93c1950dc394e6adddff443202514e508de03231477e02",
+      "bytes": 264916
+    },
+    {
+      "source": "output/semantic_double_query_20261029/examples_selected.png",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "36ed4fc8f2fa306ad5958ba2e3426449c0c65e0216bea999b426730925db2faf",
+      "bytes": 1025039
+    },
+    {
+      "source": "outputs/patch_comparison/occlusion_heatmaps.png",
+      "sourceWorkspace": "Dense SSL",
+      "sha256": "759ccc3d3b1851b677c46c13e2c84ecaada63be41c1975c9bd186e99cd789baa",
+      "bytes": 1927059
+    },
+    {
+      "source": "DENSESSL_SEENUNSEENproblem/metrics/seen_rand_20261001/category_summary.csv",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "4a27cebaff9f54d816dd20cd05ebe71da3c7c481b18e5c24c81e0ee68859c2de",
+      "bytes": 639
+    },
+    {
+      "source": "outputs/patch_comparison/summary.csv",
+      "sourceWorkspace": "Dense SSL",
+      "sha256": "fe56460482b21fe65ed8c9059a19e1d44a4028ec36c8dac2fe275237f61051c9",
+      "bytes": 827
+    },
+    {
+      "source": "output/head_role_audit/summary.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "dad60bd132a81f0005b27c4a380e3bd1ba13b7107d90429de373532aaae05b0f",
+      "bytes": 2611
+    },
+    {
+      "source": "output/location_grid_audit/summary.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "8d57e3315b60aae3cf7c098d6206480b0b36f9cf02a8c7d6fee5d23fcdf8ce0a",
+      "bytes": 6115
+    },
+    {
+      "source": "output/semantic_double_query_20261029/summary.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "c36a87497a92d286bcfe0ce615ac4f42cedcfedaf47fbff5307ab98cf8093a3b",
+      "bytes": 820
+    },
+    {
+      "source": "output/runtime_benchmark/ours_full_clip.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "c950d7b9940e6b470ae30a95d3988eea1fb3ed017b344b4d0ed7fa27b05ab4f3",
+      "bytes": 1128
+    },
+    {
+      "source": "output/runtime_benchmark/ccstereo_full_clip.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "2c2d28f25da259111dc4c692a268cf09fd1f412432fa0afa2002ba5ab0dcc876",
+      "bytes": 1146
+    },
+    {
+      "source": "DENSESSL_SEENUNSEENproblem/splits/seen1.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "fc34ea758d4ba617436f3ca83070d637a810a9be71e8b5f9bd0d788ab6a6a9cb",
+      "bytes": 18782
+    },
+    {
+      "source": "DENSESSL_SEENUNSEENproblem/splits/unseen1.json",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "008b1491ebf59c91bbfef75afa7021ca8af73d557a1d273c6d4fbad6483e7f20",
+      "bytes": 14157
+    },
+    {
+      "source": "experiment_evaluation_summary.md",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "0a4ba3bc381c1ceace6260f75df77882d99872a68f39560c1cb124c400d28f9c",
+      "bytes": 12523
+    },
+    {
+      "source": "ablation_comparison_20261004.md",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "06c9fca5d7dfe7a699b35cb2de580897527b49852488fe93c2691b8f1b4c8faa",
+      "bytes": 2433
+    },
+    {
+      "source": "output/head_role_audit/REPORT.md",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "96d3de68d516ebfe3da66b3aa9dcbb5d9683baa799300abe30a244635f29cc8a",
+      "bytes": 10485
+    },
+    {
+      "source": "output/location_grid_audit/REPORT.md",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "2c552418e2cdc1473a4ba778a6a1ff8b9cd2a03faee96b5446f0224ce313cb54",
+      "bytes": 4946
+    },
+    {
+      "source": "output/semantic_double_query_20261029/REPORT.md",
+      "sourceWorkspace": "DenseSSL",
+      "sha256": "2eb73ef8f85d0536a888ebfa6bc2e255314b61716ac26a7cc063768dc4eeacd8",
+      "bytes": 6676
+    },
+    {
+      "source": "outputs/patch_comparison/README.md",
+      "sourceWorkspace": "Dense SSL",
+      "sha256": "caf9ddc2202a62cfce9ed68222e9c24f8361ee0b2d5e15369b32682696283099",
+      "bytes": 5283
+    }
+  ]
+}

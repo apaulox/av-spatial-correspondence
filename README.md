@@ -2,33 +2,13 @@
 
 ### Binaural Audio Generation via Multi-Head Aggregation
 
-Research on learning **what is sounding** and **where it is sounding** from audio and video, then using visual information to reconstruct binaural audio from a mono signal.
+Learn semantic and spatial audio–visual correspondence from video and audio, and use the learned spatial representation to generate binaural audio from mono input.
 
-The project combines frozen DINO visual features, separate semantic/spatial audio–visual contrastive heads, and a visually conditioned U-Net. It brings together the DenseSSL implementation, backbone and aggregation experiments, decoder variants, category-generalization studies, and analyses of what the learned heads actually represent.
-
-[Research overview](#research-overview) · [Architecture](#architecture) · [Results](#results) · [Visual analysis](#visual-analysis) · [Experiment branches](#experiment-branches) · [Setup](#setup-and-execution) · [Detailed research record](docs/research-records.md)
-
-## Research overview
-
-**Question:** Can separate semantic and spatial correspondence objectives produce complementary representations that help visually guided mono-to-binaural generation?
-
-The semantic path pairs video with mono audio to study instrument-related correspondence. The spatial path pairs video with binaural cues and uses same-category clips as harder alternatives. Reconstruction connects those representations to the generation task. The head names describe their intended roles; their independence and usefulness are questions tested by the experiments.
-
-| Area | Work carried out |
-| --- | --- |
-| Visual representation | Frozen DINOv2 ViT-B/14 with registers and DINOv3 ViT-B/16 backbone experiments |
-| Semantic/spatial learning | Separate visual and audio projections, dense token correspondence, symmetric InfoNCE, and category-aware spatial sampling |
-| Aggregation | Product → pool versus pool → product; shared-projection and mono-only single-head variants |
-| Decoder conditioning | Native DINOv3 patch maps and a 784-dimensional visual conditioning vector |
-| Reconstruction evaluation | STFT and envelope distances, mono-duplication reference, CCStereo comparisons, and additional evaluation metrics |
-| Generalization | Audit of the historical split names, followed by a true category-unseen experiment and per-instrument evaluation |
-| Interpretation and demos | Head retrieval, L/R-swap and image-flip interventions, audio-query heatmaps, coarse position evaluation, patch occlusion, listening examples, and runtime measurements |
-
-The preserved branches contain the earlier implementation history. This README and the [research record](docs/research-records.md) also summarize later local experiments; those follow-up training and analysis scripts are not all present in these branches.
+This branch contains the final DINOv3 multi-head model and the code required for training, inference, and evaluation. Earlier experiments, diagnostics, and their original logs are preserved on [the archive branch](https://github.com/apaulox/av-spatial-correspondence/tree/archive/pre-repro-cleanup-20261226), along with the previous research overview.
 
 ## Architecture
 
-The diagram describes the **DINOv3 multi-head / 784-conditioning configuration** implemented on `main`. DINOv2 remains an available backbone and the shell scripts' default, so DINOv3 must be selected explicitly.
+The diagram describes the **DINOv3 multi-head / 784-conditioning configuration** implemented on `main`. The shell scripts select DINOv3 by default; DINOv2 remains an optional backbone.
 
 ```mermaid
 flowchart TD
@@ -71,115 +51,44 @@ This is **product → pool**: compare all visual/audio tokens, take the best vis
 
 The multi-head objective combines complex difference-spectrogram MSE with semantic and spatial InfoNCE losses. The decoder receives the **spatial visual slice before its contrastive projection**: `384 × 14 × 28 → 384 × 7 × 14 → 8 × 7 × 14 → 784`. Concatenating that vector with the 512-channel mono bottleneck gives 1,296 decoder input channels. The predicted difference and the mono sum recover the two channels: `L̂ = (M + D̂) / 2`, `R̂ = (M − D̂) / 2`.
 
-See [model implementation](models/networks.py), [training objectives](models/criterion.py), [forward path](models/audioVisual_model.py), and [784-decoder notes](OURS_DINOV3_784_DECODER.md). The older [backbone-ablation note](DINOV3_ABLATION.md) describes an earlier interpolation-based path; the current DINOv3 path keeps its native map.
+Implementation: [networks](models/networks.py), [contrastive criterion](models/criterion.py), [forward path](models/audioVisual_model.py).
 
-## Results
+## Final recorded result
 
-### Read the split labels first
-
-**The historical `unseen1` name was misleading.** The `splits/unseen1.json` preserved in this Git snapshot contains **832 training / 104 validation / 104 test clips** and exactly matches the split later identified as `seen1`. The familiar `0.817257` STFT result is a **seen-category** result. It should not be presented as evidence of category-unseen generalization.
-
-The later true-unseen experiment uses **604 training / 75 validation clips from Category A**, with the same **104 test clips: 75 A and 29 B**. Split counts and content hashes are retained in the [evidence record](docs/research-evidence.json).
-
-### Aggregation and head ablations
-
-Recorded 104-clip evaluation means with `normalization=True`; lower is better. These runs share seed `6737642008972729775` and were recorded under the historical split naming above.
-
-| Configuration | Contrastive paths | Similarity order | STFT ↓ | Envelope ↓ |
-| --- | --- | --- | ---: | ---: |
-| Multi-head / 784 decoder | Semantic + spatial | Product → pool | 0.817257 | 0.128432 |
-| Multi-head / 784 decoder | Semantic + spatial | Pool → product | 0.830878 | 0.129352 |
-| Mono-only single-head / 784 decoder | Image–mono | Pool → product | 0.831159 | 0.129419 |
-| Mono-only single-head / 784 decoder | Image–mono | Product → pool | 0.832363 | 0.130012 |
-
-The multi-head product → pool run has the lowest recorded errors in this four-run comparison. Single versus multi also changes the spatial encoder/loss and decoder feature source, so this table does not isolate head count alone. The earlier shared-projection aggregation experiment retains **both** contrastive losses and is a different variant from mono-only single-head.
-
-[Full experiment table, backbone studies, attention pooling, seeds, and checkpoint caveats](docs/research-records.md#reconstruction-and-ablation-records)
-
-### Seen versus true-unseen follow-up
-
-Recorded paired evaluation on the same test clips and ground-truth WAVs. Values below are rounded project records; the raw true-unseen metric export remains in the external experiment workspace.
-
-| Test group | Metric ↓ | Seen model: trained on A+B | True-unseen model: trained on A |
-| --- | --- | ---: | ---: |
-| Category A: 75 clips | STFT | 0.8610 | 0.8667 |
-| Category A: 75 clips | Envelope | 0.1336 | 0.1343 |
-| Category B: 29 clips | STFT | 0.7041 | 0.8502 |
-| Category B: 29 clips | Envelope | 0.1149 | 0.1277 |
-
-The B-category gap remains: about **+0.1461 STFT** and **+0.0128 envelope error**. This experiment identifies an unresolved generalization problem. Training-set size and update count also differ, and this is one seed. It does not establish that head separation solves unseen-instrument generalization.
-
-## Visual analysis
-
-### What do the semantic and spatial heads learn?
-
-A frozen-checkpoint audit evaluated **104 clips × 3 audio crops = 312 observations**. The semantic head is stronger at cross-clip instrument-category retrieval; the spatial head is stronger at selecting the exact clip among candidates of the same category.
-
-| Diagnostic | Semantic | Spatial |
+| Model | STFT L2 ↓ | Average Envelope Distance ↓ |
 | --- | ---: | ---: |
-| Other-clip instrument-category retrieval, audio → video macro accuracy | 90.0% | 15.0% |
-| Exact-clip retrieval within the same category, audio → video top-1 | 43.9% | 56.1% |
-| Exact reference cell, exploratory 7 × 4 position grid | 40.5% | 40.2% |
-| Reference cell or one neighboring cell, same grid | 79.4% | 88.9% |
+| DINOv3 ViT-B/16, multi-head, 784-dimensional decoder conditioning | 0.817257 | 0.128432 |
 
-![Semantic and spatial retrieval patterns](docs/assets/head-retrieval.png)
+The selected run used seed `6737642008972729775`, trained for 1,000 epochs, and evaluated 104 test clips with `normalization=True`. The best validation checkpoint was at epoch 908. See [the final evaluation record](evaluation_final.txt). This is the lowest recorded STFT run of the three archived seeds, not their average; it is not a new evaluation.
 
-The grid evaluation uses **306 eligible crops and AI-assigned coarse performer references**, rather than official or independently human-verified source annotations. The spatial advantage appears with neighboring-cell tolerance; exact-cell accuracy is similar. Same-category retrieval is also not a localization metric.
+**Split provenance:** `splits/seen1.json` is a byte-identical rename of the historical `splits/unseen1.json` in the archived commit (832 train / 104 validation / 104 test). Despite the former filename, it is a seen-category split, not evidence of category-unseen generalization. True-unseen follow-up experiments are retained in the archive; their full analysis/training scripts and split are not included here.
 
-Spatial correspondence preferred original binaural audio over L/R-swapped audio for **94.9%** of original-image crops. After flipping the image, swapped audio was preferred for **65.7%**. Together, these interventions support some directional correspondence, with clear failures. They do not prove complete semantic/spatial disentanglement.
+## Reproduction
 
-### Change the audio query, keep the image fixed
+### 1. Environment and assets
 
-![Fixed multi-instrument frames with different single-instrument audio queries](docs/assets/semantic-audio-queries.png)
-
-These existing examples compare semantic mean-cosine maps for guitar/piano and trumpet/guitar queries. Audio queries were fixed before inference; the illustrated scenes were selected afterward for explanation. Responses shift toward different instrument/performer regions, while background responses remain visible. The full local study covered **11 scenes, 36 queries, and 396 maps**.
-
-The displayed mean-cosine heatmap and the training objective's HW-max selection measure different things. A projection-head heatmap also differs from the decoder's causal dependence on image content.
-
-<details>
-<summary><strong>Decoder dependence: Ours versus CCStereo patch occlusion</strong></summary>
-
-![All 98 image-patch effects on reconstruction error](docs/assets/ccstereo-patch-occlusion.png)
-
-Four test examples were evaluated over the same first 0.63-second interval. Each of 98 image patches was occluded in turn; color shows `masked STFT error − original STFT error`, with a shared scale for the two models within each example. Both checkpoints used the same historical seen split and seed.
-
-This analysis did **not** consistently reproduce an Ours advantage: both models selected the trumpet region in `000508`, while CCStereo selected performer/instrument regions in `000734` and `001863` where Ours selected background. Occlusion sensitivity measures reconstruction dependence, not ground-truth localization accuracy or an official full-clip benchmark.
-
-</details>
-
-### Other completed analyses
-
-Listening comparisons, waveform/spectrogram inspection, left/right-difference diagnostics, moving-performer demo selection, additional CCStereo-compatible metrics, and end-to-end inference timing extend the reconstruction study. A three-clip RTX 5080 timing check recorded median pipeline times of **6.55 s for Ours** and **3.42 s for CCStereo**, excluding model loading. Their window counts differ, so these are measurements of the existing pipelines rather than equal-work model-speed estimates. [Protocol and evidence](docs/research-records.md#additional-analysis-and-runtime)
-
-## Experiment branches
-
-Each branch preserves a different stage of the work. The later 2 × 2 ablation and interpretation studies above extend this history; their complete local workspaces have not been imported as new code branches.
-
-| Branch | Research stage |
-| --- | --- |
-| [`main`](https://github.com/apaulox/av-spatial-correspondence/tree/main) | Multi-head implementation, native-map / 784 decoder, and CCStereo-compatible evaluation |
-| [`history/import`](https://github.com/apaulox/av-spatial-correspondence/tree/history/import) | Initial DenseSSL code and visualization history |
-| [`history/baseline`](https://github.com/apaulox/av-spatial-correspondence/tree/history/baseline) | DINOv2-register and DINOv3 backbone baselines |
-| [`experiments/attention-pooling`](https://github.com/apaulox/av-spatial-correspondence/tree/experiments/attention-pooling) | Semantic attention-pooling study and experiment-artifact workflow |
-| [`experiments/head-aggregation`](https://github.com/apaulox/av-spatial-correspondence/tree/experiments/head-aggregation) | Shared-head projections and aggregation-order ablations |
-| [`experiments/single-head-2p5d`](https://github.com/apaulox/av-spatial-correspondence/tree/experiments/single-head-2p5d) | Image–mono single InfoNCE and a 2.5D-style 784 visual decoder path |
-
-## Setup and execution
-
-### Environment and assets
-
-The historical project environment uses Python 3.10, PyTorch/torchvision compatible with the target hardware, and the packages in [requirements.txt](requirements.txt). TensorBoard and Matplotlib are also used by training and visualization. Select the PyTorch build using the [official installation guide](https://pytorch.org/get-started/locally/).
+Python 3.10 was used in the historical environment. Install compatible CUDA-enabled PyTorch and torchvision following the [PyTorch installation guide](https://pytorch.org/get-started/locally/), then:
 
 ```bash
 git clone https://github.com/apaulox/av-spatial-correspondence.git
 cd av-spatial-correspondence
 conda create -n densessl python=3.10 -y
 conda activate densessl
-# Install the appropriate PyTorch and torchvision builds first.
-python -m pip install -r requirements.txt tensorboard matplotlib
+# Install PyTorch and torchvision for your CUDA environment first.
+python -m pip install -r requirements.txt
+git clone https://github.com/facebookresearch/dinov3.git ../dinov3
+git -C ../dinov3 checkout 6876159a11b4df116f30f667f8c9888617df0751
 ```
 
-Prepare FAIR-Play binaural WAVs and corresponding frames separately:
+The DINOv3 source revision above was recorded in the historical backbone notes. The original environment's exact package versions were not archived here.
+
+Request the official ViT-B/16 LVD-1689M weights from [Meta](https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/). Paste the authorized URL when prompted:
+
+```bash
+bash setup_dinov3_weights.sh
+```
+
+Prepare FAIR-Play stereo audio and frames:
 
 ```text
 FAIR-Play/
@@ -191,41 +100,54 @@ FAIR-Play/
         └── ...
 ```
 
-The loader uses 16 kHz audio, random 0.63-second crops, complex STFTs (`n_fft=512`, `hop=160`, `win=400`), and 224 × 448 frames selected from a 10 fps sequence. DINOv3 needs a local source checkout and authorized pretrained weights. Dataset audio, backbone weights, trained checkpoints, and generated listening demos are separate assets.
+Use 16 kHz audio, 10 fps frames, and the original clip IDs. Training uses random 0.63-second crops and 224 × 448 images. The dataset, pretrained weights, and trained checkpoints are not included.
 
-### Run the preserved multi-head configuration
-
-First adapt the project/Conda paths in [train.sh](train.sh), [test.sh](test.sh), and [evaluate.sh](evaluate.sh), and the data/backbone paths in [options/base_options.py](options/base_options.py). Verify the **contents** of the chosen split; the preserved script's `unseen1.json` path selects the historical seen list described above.
+The default layout places FAIR-Play, dinov3, and dinov3_weights next to the cloned repository. For another layout, set absolute paths before running:
 
 ```bash
-bash train.sh EXPERIMENT_NAME dinov3_vitb16 42
-bash test.sh EXPERIMENT_NAME dinov3_vitb16
-bash evaluate.sh EXPERIMENT_NAME
+export FAIRPLAY_AUDIO_DIR=/path/to/FAIR-Play/audios
+export FAIRPLAY_FRAME_DIR=/path/to/FAIR-Play/frames
+export DINOV3_REPO=/path/to/dinov3
+export DINOV3_WEIGHTS=/path/to/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth
 ```
 
-Use a fresh experiment name when changing architecture or split, and pair checkpoints with the code that produced them. The 784 decoder and older visual-conditioning checkpoints are incompatible. Best-checkpoint selection uses validation reconstruction MSE; validation resamples crops and drops incomplete batches. The original [vis_hwmax.py](vis_hwmax.py) provides an earlier visualization entry point; the follow-up figures above were produced by later local analysis scripts.
+### 2. Train
 
-### Repository map
+```bash
+bash train.sh final dinov3_vitb16 6737642008972729775
+```
 
-| Location | Purpose |
+The script preserves the original final hyperparameters: batch size 16 plus five category-aware spatial samples, 1,000 epochs, visual LR 2.5e-5, audio LR 2.5e-4, both contrastive normalization flags, and validation every 100 iterations. Checkpoints are stored under `checkpoints/final/mono2binaural/`. Resume uses the recorded seed and saved RNG state. Use a new experiment name for architecture or split changes.
+
+### 3. Inference and evaluation
+
+```bash
+bash test.sh final dinov3_vitb16
+bash evaluate.sh final
+```
+
+Inference uses `visual_best.pth` and `audio_best.pth`, producing stereo WAV files under `outputs/final/` with a 0.05-second sliding-window hop. The historical evaluator applies independent stereo peak normalization and reports STFT and envelope distances. Both scores are lower-is-better; neither directly measures perceptual localization or head disentanglement.
+
+Exact numerical reproduction is not guaranteed across hardware and package versions. The old decoder checkpoints are incompatible with this architecture. Validation resamples crops and drops incomplete batches.
+
+## Repository map
+
+| Path | Purpose |
 | --- | --- |
-| `models/` | Frozen visual adapter, trainable heads, audio encoders, decoder, and contrastive criteria |
-| `data/`, `splits/` | Audio/video loading, category-aware sampling, and historical split definitions |
-| `train.py`, `train.sh` | Training, validation, checkpointing, seed and RNG-state handling |
-| `demo_batch.py`, `test.sh` | Sliding-window generation and binaural WAV reconstruction |
-| `evaluate.py`, `evaluate_ccstereo_metrics.py` | Historical reconstruction metrics and additional comparison metrics |
-| `evaluation_*.txt` | Preserved evaluation output; experiment names require the split correction above |
-| `docs/research-records.md`, `docs/research-evidence.json` | Overall work index, result provenance, protocols, and limitations |
-| `docs/assets/` | Existing research figures used in this overview |
+| `models/` | Visual and audio encoders, contrastive losses, decoder |
+| `data/`, `splits/seen1.json` | Dataset, category-aware sampling, final split |
+| `options/`, `util/` | Configuration and utilities |
+| `train.py`, `train.sh` | Training, validation, checkpointing, seeds |
+| `demo.py`, `demo_batch.py`, `test.sh` | Single-clip and batch inference |
+| `evaluate.py`, `evaluate.sh` | Reconstruction evaluation |
+| `evaluate_ccstereo_metrics.py` | Optional additional comparison metrics |
+| `setup_dinov3_weights.sh`, `requirements.txt` | Environment and pretrained assets |
+| `evaluation_final.txt` | Selected final run only |
 
-## Current conclusions and next steps
-
-The experiments document complementary semantic/category and spatial/instance behavior and a promising multi-head aggregation configuration in the recorded reconstruction runs. They also expose background dependence, coarse localization errors, and a remaining unseen-category gap.
-
-Next priorities are matched-compute multi-seed comparisons on the validated split, independently checked active-source annotations, cross-head instrument/location probes, and importing the follow-up evaluation scripts with complete checkpoint and split provenance.
+Historical branches and full research records are available from the [archive](https://github.com/apaulox/av-spatial-correspondence/tree/archive/pre-repro-cleanup-20261226). Generated logs, checkpoints, and audio outputs are excluded by `.gitignore`.
 
 ## Acknowledgments and provenance
 
-This repository preserves the DenseSSL research history originally maintained in [research-bridge-test](https://github.com/apaulox/research-bridge-test). Relevant foundations and comparison implementations include [2.5D Visual Sound / FAIR-Play](https://github.com/facebookresearch/2.5D-Visual-Sound), [DenseAV](https://github.com/mhamilton723/DenseAV), [DINOv2](https://github.com/facebookresearch/dinov2), [DINOv3](https://github.com/facebookresearch/dinov3), and [CCStereo](https://github.com/SonyResearch/CCStereo).
+Based on the DenseSSL research history in [research-bridge-test](https://github.com/apaulox/research-bridge-test). Related methods and resources: [2.5D Visual Sound / FAIR-Play](https://github.com/facebookresearch/2.5D-Visual-Sound), [DenseAV](https://github.com/mhamilton723/DenseAV), [DINOv2](https://github.com/facebookresearch/dinov2), [DINOv3](https://github.com/facebookresearch/dinov3), and [CCStereo](https://github.com/SonyResearch/CCStereo).
 
-Original authorship and copyright headers are retained. Several inherited headers refer to a root `LICENSE` that is absent from this snapshot; no new blanket license is assigned here. Cite the repository and exact commit for this work, and credit the upstream methods and datasets separately.
+Original authorship and copyright headers are retained. Several inherited headers refer to a root LICENSE that is absent in the historical snapshot; no new blanket license is assigned. Cite the repository and exact commit, and credit upstream work separately.

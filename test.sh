@@ -1,18 +1,20 @@
 #!/bin/bash
+# Run from an activated Python environment.
+set -euo pipefail
 # Usage: ./test.sh <CHECKPOINT_NAME> [VISUAL_BACKBONE]
 
-if [ -z "$1" ]; then
+if [ -z "${1:-}" ]; then
   echo "Error: Checkpoint name is required."
   echo "Usage: ./test.sh <CHECKPOINT_NAME> [dinov2_vitb14_reg|dinov3_vitb16]"
   exit 1
 fi
 
 CHECKPOINT_NAME=$1
-VISUAL_BACKBONE=${2:-dinov2_vitb14_reg}
-PROJECT_ROOT="/home/huskypaul/DenseSSL"
+VISUAL_BACKBONE=${2:-dinov3_vitb16}
+PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WEIGHTS_DIR="${PROJECT_ROOT}/checkpoints/${CHECKPOINT_NAME}/mono2binaural"
 OUTPUT_DIR="${PROJECT_ROOT}/outputs/${CHECKPOINT_NAME}"
-SPLIT_FILE="${PROJECT_ROOT}/splits/unseen1.json"
+SPLIT_FILE="${SPLIT_FILE:-${PROJECT_ROOT}/splits/seen1.json}"
 
 echo "======================================"
 echo "🧪 Testing (Inference) Started"
@@ -20,6 +22,8 @@ echo "📂 Loading weights from: ${WEIGHTS_DIR}"
 echo "💾 Outputs will be saved to: ${OUTPUT_DIR}"
 echo "👁️ Visual backbone: ${VISUAL_BACKBONE}"
 echo "======================================"
+
+cd "${PROJECT_ROOT}"
 
 python demo_batch.py \
     --visual_backbone "${VISUAL_BACKBONE}" \

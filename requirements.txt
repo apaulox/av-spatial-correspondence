@@ -4,3 +4,4 @@ librosa
 resampy
 scipy
 soundfile
+tensorboard

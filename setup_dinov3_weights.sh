@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-WEIGHTS_DIR="/home/huskypaul/dinov3_weights"
+PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+WEIGHTS_DIR="${DINOV3_WEIGHTS_DIR:-${PROJECT_ROOT}/../dinov3_weights}"
 WEIGHTS_PATH="${WEIGHTS_DIR}/dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth"
 
 echo "Paste the official ViT-B/16 LVD-1689M URL from Meta's access e-mail."

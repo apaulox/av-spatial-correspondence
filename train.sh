@@ -3,16 +3,7 @@
 
 set -eo pipefail
 
-CONDA_SH="/home/huskypaul/miniforge3/etc/profile.d/conda.sh"
-if [ ! -f "${CONDA_SH}" ]; then
-  echo "Error: Miniforge initialization script not found: ${CONDA_SH}"
-  exit 1
-fi
-
-# Scripts run in non-interactive shells (including tmux) do not inherit the
-# interactive conda function. Initialize it here and select the project env.
-source "${CONDA_SH}"
-conda activate densessl
+# Activate the desired Python environment before running this script.
 
 if [ -z "$1" ]; then
   echo "Error: Checkpoint name is required."
@@ -26,10 +17,10 @@ if [ "$#" -gt 3 ]; then
 fi
 
 CHECKPOINT_NAME=$1
-VISUAL_BACKBONE=${2:-dinov2_vitb14_reg}
-PROJECT_ROOT="/home/huskypaul/DenseSSL"
+VISUAL_BACKBONE=${2:-dinov3_vitb16}
+PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CHECKPOINT_DIR="${PROJECT_ROOT}/checkpoints/${CHECKPOINT_NAME}"
-SPLIT_FILE="${PROJECT_ROOT}/splits/unseen1.json"
+SPLIT_FILE="${SPLIT_FILE:-${PROJECT_ROOT}/splits/seen1.json}"
 TRAINING_STATE="${CHECKPOINT_DIR}/mono2binaural/training_latest.pth"
 SEED_RECORD="${CHECKPOINT_DIR}/mono2binaural/opt.txt"
 if [ -f "${TRAINING_STATE}" ]; then

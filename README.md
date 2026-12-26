@@ -4,7 +4,7 @@
 
 Learn semantic and spatial audio–visual correspondence from video and audio, and use the learned spatial representation to generate binaural audio from mono input.
 
-This branch contains the final DINOv3 multi-head model and the code required for training, inference, and evaluation. Earlier experiments, diagnostics, and their original logs are preserved on [the archive branch](https://github.com/apaulox/av-spatial-correspondence/tree/archive/pre-repro-cleanup-20261226), along with the previous research overview.
+This branch contains the final DINOv3 multi-head model and the code required for training, inference, and evaluation. Selected visual analyses are included below. Earlier experiment code, detailed research records, and original logs are preserved on [the archive branch](https://github.com/apaulox/av-spatial-correspondence/tree/archive/pre-repro-cleanup-20261226), along with the previous research overview.
 
 ## Architecture
 
@@ -62,6 +62,49 @@ Implementation: [networks](models/networks.py), [contrastive criterion](models/c
 The selected run used seed `6737642008972729775`, trained for 1,000 epochs, and evaluated 104 test clips with `normalization=True`. The best validation checkpoint was at epoch 908. See [the final evaluation record](evaluation_final.txt). This is the lowest recorded STFT run of the three archived seeds, not their average; it is not a new evaluation.
 
 **Split provenance:** `splits/seen1.json` is a byte-identical rename of the historical `splits/unseen1.json` in the archived commit (832 train / 104 validation / 104 test). Despite the former filename, it is a seen-category split, not evidence of category-unseen generalization. True-unseen follow-up experiments are retained in the archive; their full analysis/training scripts and split are not included here.
+
+## Visual analysis
+
+### What do the semantic and spatial heads learn?
+
+A frozen-checkpoint audit evaluated **104 clips × 3 audio crops = 312 observations**. The semantic head is stronger at cross-clip instrument-category retrieval; the spatial head is stronger at selecting the exact clip among candidates of the same category.
+
+| Diagnostic | Semantic | Spatial |
+| --- | ---: | ---: |
+| Other-clip instrument-category retrieval, audio → video macro accuracy | 90.0% | 15.0% |
+| Exact-clip retrieval within the same category, audio → video top-1 | 43.9% | 56.1% |
+| Exact reference cell, exploratory 7 × 4 position grid | 40.5% | 40.2% |
+| Reference cell or one neighboring cell, same grid | 79.4% | 88.9% |
+
+![Semantic and spatial retrieval patterns](docs/assets/head-retrieval.png)
+
+The grid evaluation uses **306 eligible crops and AI-assigned coarse performer references**, rather than official or independently human-verified source annotations. The spatial advantage appears with neighboring-cell tolerance; exact-cell accuracy is similar. Same-category retrieval is also not a localization metric.
+
+Spatial correspondence preferred original binaural audio over L/R-swapped audio for **94.9%** of original-image crops. After flipping the image, swapped audio was preferred for **65.7%**. Together, these interventions support some directional correspondence, with clear failures. They do not prove complete semantic/spatial disentanglement.
+
+### Change the audio query, keep the image fixed
+
+![Fixed multi-instrument frames with different single-instrument audio queries](docs/assets/semantic-audio-queries.png)
+
+These existing examples compare semantic mean-cosine maps for guitar/piano and trumpet/guitar queries. Audio queries were fixed before inference; the illustrated scenes were selected afterward for explanation. Responses shift toward different instrument/performer regions, while background responses remain visible. The full local study covered **11 scenes, 36 queries, and 396 maps**.
+
+The displayed mean-cosine heatmap and the training objective's HW-max selection measure different things. A projection-head heatmap also differs from the decoder's causal dependence on image content.
+
+<details>
+<summary><strong>Decoder dependence: Ours versus CCStereo patch occlusion</strong></summary>
+
+![All 98 image-patch effects on reconstruction error](docs/assets/ccstereo-patch-occlusion.png)
+
+Four test examples were evaluated over the same first 0.63-second interval. Each of 98 image patches was occluded in turn; color shows `masked STFT error − original STFT error`, with a shared scale for the two models within each example. Both checkpoints used the same historical seen split and seed.
+
+This analysis did **not** consistently reproduce an Ours advantage: both models selected the trumpet region in `000508`, while CCStereo selected performer/instrument regions in `000734` and `001863` where Ours selected background. Occlusion sensitivity measures reconstruction dependence, not ground-truth localization accuracy or an official full-clip benchmark.
+
+</details>
+
+### Other completed analyses
+
+Listening comparisons, waveform/spectrogram inspection, left/right-difference diagnostics, moving-performer demo selection, additional CCStereo-compatible metrics, and end-to-end inference timing extend the reconstruction study. A three-clip RTX 5080 timing check recorded median pipeline times of **6.55 s for Ours** and **3.42 s for CCStereo**, excluding model loading. Their window counts differ, so these are measurements of the existing pipelines rather than equal-work model-speed estimates. [Protocol and evidence](https://github.com/apaulox/av-spatial-correspondence/blob/archive/pre-repro-cleanup-20261226/docs/research-records.md#additional-analysis-and-runtime)
+
 
 ## Reproduction
 
@@ -143,6 +186,7 @@ Exact numerical reproduction is not guaranteed across hardware and package versi
 | `evaluate_ccstereo_metrics.py` | Optional additional comparison metrics |
 | `setup_dinov3_weights.sh`, `requirements.txt` | Environment and pretrained assets |
 | `evaluation_final.txt` | Selected final run only |
+| `docs/assets/` | Research figures displayed in this README |
 
 Historical branches and full research records are available from the [archive](https://github.com/apaulox/av-spatial-correspondence/tree/archive/pre-repro-cleanup-20261226). Generated logs, checkpoints, and audio outputs are excluded by `.gitignore`.
 

@@ -1,4 +1,4 @@
-# AV Spatial Correspondence
+# AV Spatial Correspondence -Graduation project
 
 ### Binaural Audio Generation via Multi-Head Aggregation
 
